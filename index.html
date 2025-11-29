@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fitness Progress Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Chart.js für die Grafik -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      max-width: 1100px;
+      width: 100%;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.8rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      color: #9ca3af;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.5fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 1rem;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      border: 1px solid #1f2937;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 0.25rem;
+      color: #9ca3af;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.4);
+      background: #020617;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 50px;
+      max-height: 120px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease, border 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(to right, #3b82f6, #22c55e);
+      color: white;
+      box-shadow: 0 10px 25px rgba(34,197,94,0.4);
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 40px rgba(34,197,94,0.55);
+    }
+
+    .btn-secondary {
+      background: #111827;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+    }
+
+    .btn-secondary:hover {
+      background: #1f2937;
+      border-color: #4b5563;
+    }
+
+    .btn-danger {
+      background: #111827;
+      color: #f97373;
+      border: 1px solid #b91c1c;
+      font-size: 0.7rem;
+      padding: 0.25rem 0.6rem;
+    }
+
+    .btn-danger:hover {
+      background: #7f1d1d;
+      color: #fee2e2;
+    }
+
+    .small-muted {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 0.3rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    th, td {
+      padding: 0.35rem 0.3rem;
+      text-align: left;
+      border-bottom: 1px solid #111827;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      font-weight: 500;
+      color: #9ca3af;
+      font-size: 0.7rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .no-data {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-top: 0.5rem;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .top-bar-right {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 0.5rem;
+    }
+
+    .stats span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .highlight {
+      color: #22c55e;
+      font-weight: 500;
+    }
+
+    .exercise-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .exercise-header select {
+      max-width: 220px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .filters select {
+      max-width: 200px;
+    }
+
+    .unit-label {
+      font-size: 0.7rem;
+      color: #6b7280;
+    }
+
+    .exercise-photo-wrapper {
+      margin-bottom: 0.75rem;
+      display: none;
+    }
+
+    .exercise-photo {
+      width: 100%;
+      max-height: 180px;
+      border-radius: 0.75rem;
+      object-fit: cover;
+      border: 1px solid #1f2937;
+    }
+
+    .thumb-img {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 1px solid #1f2937;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Fitness Progress Tracker</h1>
+    <p class="subtitle">
+      Lege deine eigenen Übungen an, erfasse Gewicht & Wiederholungen, sieh Volumen & 1RM-Verlauf und verknüpfe ein Foto mit jeder Übung.
+    </p>
+
+    <div class="layout">
+      <!-- Linke Seite: Formular + Einträge -->
+      <div class="card">
+        <h2>Neuen Eintrag hinzufügen</h2>
+
+        <form id="entry-form">
+          <div class="row">
+            <div>
+              <label for="exercise-name">Übung</label>
+              <input id="exercise-name" type="text" placeholder="z.B. Bankdrücken" required />
+              <p class="small-muted">
+                Gib einen Namen ein – gleiche Namen werden zur selben Übung zusammengefasst.
+              </p>
+            </div>
+            <div>
+              <label for="date">Datum</label>
+              <input id="date" type="date" required />
+            </div>
+          </div>
+
+          <div class="row-3" style="margin-top: 0.75rem;">
+            <div>
+              <label for="weight">Gewicht <span class="unit-label">(kg)</span></label>
+              <input id="weight" type="number" step="0.5" min="0" placeholder="z.B. 80" />
+            </div>
+            <div>
+              <label for="reps">Wiederholungen</label>
+              <input id="reps" type="number" step="1" min="1" placeholder="z.B. 5" />
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+              <button type="submit" class="btn btn-primary">Eintrag speichern</button>
+            </div>
+          </div>
+
+          <div style="margin-top: 0.75rem;">
+            <label for="note">Notiz (optional)</label>
+            <textarea id="note" placeholder="z.B. RPE 8, Technik gut, letzte Wdh. schwer"></textarea>
+          </div>
+
+          <div style="margin-top: 0.75rem;">
+            <label for="exercise-photo">Geräte-Foto (optional)</label>
+            <input id="exercise-photo" type="file" accept="image/*" />
+            <p class="small-muted">
+              Das Foto wird mit dem Namen der Übung verknüpft, rechts angezeigt und als kleines Icon in der Tabelle dargestellt.
+            </p>
+          </div>
+        </form>
+
+        <div style="margin-top: 1.25rem;">
+          <div class="top-bar">
+            <h2 style="margin-bottom: 0;">Letzte Einträge</h2>
+            <div class="top-bar-right">
+              <button id="clear-all" class="btn btn-danger" type="button">
+                Alles löschen
+              </button>
+            </div>
+          </div>
+
+          <div id="entries-container">
+            <!-- Tabelle der Einträge wird hier generiert -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechte Seite: Grafik + Foto -->
+      <div class="card">
+        <div class="exercise-header">
+          <h2>Verlauf & Fortschritt</h2>
+          <select id="exercise-filter"></select>
+        </div>
+
+        <div class="exercise-photo-wrapper" id="exercise-photo-wrapper">
+          <p class="small-muted">Geräte-Foto für diese Übung:</p>
+          <img id="exercise-photo-display" class="exercise-photo" alt="Geräte-Foto" />
+        </div>
+
+        <div class="filters">
+          <div>
+            <label for="metric-filter">Metrik</label>
+            <select id="metric-filter">
+              <option value="weight">Gewicht (kg)</option>
+              <option value="reps">Wiederholungen</option>
+              <option value="volume">Volumen (kg × Whd.)</option>
+              <option value="oneRm">1RM (geschätzt)</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="small-muted">
+          Wähle eine Übung und eine Metrik. Punkte zeigen deine Einträge, die Linie den Verlauf.
+          1RM wird mit der Epley-Formel geschätzt: 1RM = Gewicht × (1 + Whd./30).
+        </p>
+
+        <div style="height:260px;">
+          <canvas id="progress-chart"></canvas>
+        </div>
+
+        <div id="stats" class="stats"></div>
+        <p id="no-data-hint" class="no-data" style="display:none;">
+          Noch keine Daten für diese Übung/Metrik. Füge links einen Eintrag hinzu.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Datenhaltung im localStorage -------------------------
+    const STORAGE_KEY = "fitnessProgressState_v1";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.entries)) {
+            return {
+              entries: parsed.entries,
+              exerciseImages: parsed.exerciseImages || {}
+            };
+          }
+        }
+
+        // Fallback: alte Version nur mit "entries"
+        const oldRaw = localStorage.getItem("fitnessProgressEntries_v2");
+        if (oldRaw) {
+          const oldParsed = JSON.parse(oldRaw);
+          if (Array.isArray(oldParsed)) {
+            return { entries: oldParsed, exerciseImages: {} };
+          }
+        }
+      } catch (e) {
+        console.error("Fehler beim Laden aus localStorage", e);
+      }
+      return { entries: [], exerciseImages: {} };
+    }
+
+    function saveState() {
+      const state = { entries, exerciseImages };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let entries = [];
+    let exerciseImages = {};
+    let chartInstance = null;
+
+    const initialState = loadState();
+    entries = initialState.entries || [];
+    exerciseImages = initialState.exerciseImages || {};
+
+    // --- DOM Elemente -----------------------------------------
+    const form = document.getElementById("entry-form");
+    const nameInput = document.getElementById("exercise-name");
+    const dateInput = document.getElementById("date");
+    const weightInput = document.getElementById("weight");
+    const repsInput = document.getElementById("reps");
+    const noteInput = document.getElementById("note");
+    const photoInput = document.getElementById("exercise-photo");
+
+    const entriesContainer = document.getElementById("entries-container");
+    const exerciseFilter = document.getElementById("exercise-filter");
+    const metricFilter = document.getElementById("metric-filter");
+    const statsContainer = document.getElementById("stats");
+    const noDataHint = document.getElementById("no-data-hint");
+
+    const clearAllBtn = document.getElementById("clear-all");
+
+    const exercisePhotoWrapper = document.getElementById("exercise-photo-wrapper");
+    const exercisePhotoDisplay = document.getElementById("exercise-photo-display");
+
+    // Heute als Standarddatum setzen
+    (function setToday() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+    })();
+
+    // --- Helper: 1RM / Volumen / Metrik -----------------------
+
+    function computeVolume(weight, reps) {
+      if (weight == null || reps == null) return null;
+      return weight * reps;
+    }
+
+    function computeOneRm(weight, reps) {
+      if (weight == null || reps == null) return null;
+      // Epley-Formel
+      return weight * (1 + reps / 30);
+    }
+
+    function getMetricValue(entry, metric) {
+      const weight = typeof entry.weight === "number" ? entry.weight : (typeof entry.value === "number" ? entry.value : null);
+      const reps = typeof entry.reps === "number" ? entry.reps : null;
+
+      switch (metric) {
+        case "weight":
+          return weight;
+        case "reps":
+          return reps;
+        case "volume":
+          if (typeof entry.volume === "number") return entry.volume;
+          return computeVolume(weight, reps);
+        case "oneRm":
+          if (typeof entry.oneRm === "number") return entry.oneRm;
+          return computeOneRm(weight, reps);
+        default:
+          return null;
+      }
+    }
+
+    function metricLabel(metric) {
+      switch (metric) {
+        case "weight":
+          return "Gewicht (kg)";
+        case "reps":
+          return "Wiederholungen";
+        case "volume":
+          return "Volumen (kg × Whd.)";
+        case "oneRm":
+          return "1RM (geschätzt, kg)";
+        default:
+          return metric;
+      }
+    }
+
+    // --- Rendering Funktionen ---------------------------------
+
+    function renderEntriesTable() {
+      if (entries.length === 0) {
+        entriesContainer.innerHTML = "<p class='no-data'>Noch keine Einträge vorhanden.</p>";
+        return;
+      }
+
+      const sorted = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      const rows = sorted.map(entry => {
+        const date = new Date(entry.date);
+        const formatted = isNaN(date) ? entry.date : date.toLocaleDateString("de-CH");
+
+        const w = entry.weight != null ? entry.weight.toFixed(2).replace(".", ",") + " kg" : "-";
+        const r = entry.reps != null ? entry.reps : "-";
+        const volValue = getMetricValue(entry, "volume");
+        const vol = volValue != null ? volValue.toFixed(2).replace(".", ",") + " kg×Whd." : "-";
+        const oneRmValue = getMetricValue(entry, "oneRm");
+        const oneRm = oneRmValue != null ? oneRmValue.toFixed(2).replace(".", ",") + " kg" : "-";
+
+        const note = entry.note ? entry.note.replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
+
+        const imgDataUrl = exerciseImages[entry.exercise];
+        const imgCell = imgDataUrl
+          ? `<img src="${imgDataUrl}" class="thumb-img" alt="Gerät ${entry.exercise}" title="Gerät: ${entry.exercise}" />`
+          : "";
+
+        return `
+          <tr>
+            <td>${formatted}</td>
+            <td>${entry.exercise}</td>
+            <td>${imgCell}</td>
+            <td>${w}</td>
+            <td>${r}</td>
+            <td>${vol}</td>
+            <td>${oneRm}</td>
+            <td>
+              ${note ? `<span title="${note}">📝</span>` : ""}
+            </td>
+            <td>
+              <button type="button" class="btn btn-danger delete-entry" data-id="${entry.id}">
+                Löschen
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      entriesContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Übung</th>
+              <th>Bild</th>
+              <th>Gewicht</th>
+              <th>Whd.</th>
+              <th>Volumen</th>
+              <th>1RM</th>
+              <th>Notiz</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderExerciseFilter() {
+      const uniqueExercises = Array.from(
+        new Set(entries.map(e => e.exercise))
+      ).sort((a, b) => a.localeCompare(b, "de"));
+
+      if (uniqueExercises.length === 0) {
+        exerciseFilter.innerHTML = `<option value="">Keine Übungen vorhanden</option>`;
+        return;
+      }
+
+      const currentValue = exerciseFilter.value && uniqueExercises.includes(exerciseFilter.value)
+        ? exerciseFilter.value
+        : uniqueExercises[0];
+
+      const options = uniqueExercises.map(name => {
+        const selected = name === currentValue ? "selected" : "";
+        return `<option value="${name}" ${selected}>${name}</option>`;
+      }).join("");
+
+      exerciseFilter.innerHTML = options;
+    }
+
+    function renderExercisePhoto() {
+      const exerciseName = exerciseFilter.value;
+      if (!exerciseName) {
+        exercisePhotoWrapper.style.display = "none";
+        exercisePhotoDisplay.src = "";
+        return;
+      }
+
+      const dataUrl = exerciseImages[exerciseName];
+      if (dataUrl) {
+        exercisePhotoWrapper.style.display = "block";
+        exercisePhotoDisplay.src = dataUrl;
+      } else {
+        exercisePhotoWrapper.style.display = "none";
+        exercisePhotoDisplay.src = "";
+      }
+    }
+
+    function renderStatsForExercise(exerciseName, exerciseEntries, metric) {
+      if (!exerciseEntries.length) {
+        statsContainer.innerHTML = "";
+        return;
+      }
+
+      const metricValues = exerciseEntries
+        .map(e => ({ e, value: getMetricValue(e, metric) }))
+        .filter(x => typeof x.value === "number");
+
+      if (!metricValues.length) {
+        statsContainer.innerHTML = `<span>Keine Werte für diese Metrik vorhanden.</span>`;
+        return;
+      }
+
+      const sortedByDate = [...metricValues].sort(
+        (a, b) => new Date(a.e.date) - new Date(b.e.date)
+      );
+
+      const first = sortedByDate[0];
+      const last = sortedByDate[sortedByDate.length - 1];
+
+      const best = metricValues.reduce((max, cur) => (cur.value > max.value ? cur : max), metricValues[0]);
+      const avg =
+        metricValues.reduce((sum, cur) => sum + cur.value, 0) / metricValues.length;
+
+      const delta = last.value - first.value;
+      const trendText = delta >= 0
+        ? `+${delta.toFixed(2)}`
+        : delta.toFixed(2);
+
+      statsContainer.innerHTML = `
+        <span>Übung: <span class="highlight">${exerciseName}</span></span>
+        <span>Metrik: <span class="highlight">${metricLabel(metric)}</span></span>
+        <span>Einträge (Metrik): <span class="highlight">${metricValues.length}</span></span>
+        <span>Durchschnitt: <span class="highlight">${avg.toFixed(2)}</span></span>
+        <span>Bestwert: <span class="highlight">${best.value.toFixed(2)}</span></span>
+        <span>Veränderung: <span class="highlight">${trendText}</span></span>
+      `;
+    }
+
+    function renderChart() {
+      const exerciseName = exerciseFilter.value;
+      const metric = metricFilter.value;
+      const canvas = document.getElementById("progress-chart");
+      const ctx = canvas.getContext("2d");
+
+      renderExercisePhoto();
+
+      if (!exerciseName) {
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        statsContainer.innerHTML = "";
+        noDataHint.style.display = "block";
+        return;
+      }
+
+      const filtered = entries
+        .filter(e => e.exercise === exerciseName)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      const points = filtered.map(e => ({
+        e,
+        value: getMetricValue(e, metric)
+      })).filter(x => typeof x.value === "number");
+
+      if (!points.length) {
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        statsContainer.innerHTML = `<span>Keine Daten für diese Metrik.</span>`;
+        noDataHint.style.display = "block";
+        return;
+      }
+
+      noDataHint.style.display = "none";
+
+      const labels = points.map(x =>
+        new Date(x.e.date).toLocaleDateString("de-CH")
+      );
+      const dataValues = points.map(x => x.value);
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `${exerciseName} – ${metricLabel(metric)}`,
+              data: dataValues,
+              tension: 0.25,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              ticks: {
+                maxRotation: 45,
+                minRotation: 0
+              }
+            },
+            y: {
+              beginAtZero: false
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const value = ctx.parsed.y;
+                  return `${value.toFixed(2)}`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      renderStatsForExercise(exerciseName, filtered, metric);
+    }
+
+    function fullRender() {
+      renderEntriesTable();
+      renderExerciseFilter();
+      renderChart();
+    }
+
+    // --- Event Listener ---------------------------------------
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const exercise = nameInput.value.trim();
+      const date = dateInput.value;
+      const weight = weightInput.value ? parseFloat(weightInput.value.replace(",", ".")) : null;
+      const reps = repsInput.value ? parseInt(repsInput.value, 10) : null;
+      const note = noteInput.value.trim();
+      const file = photoInput.files[0] || null;
+
+      if (!exercise || !date) {
+        return;
+      }
+
+      if (weight == null && reps == null) {
+        alert("Bitte mindestens Gewicht oder Wiederholungen angeben.");
+        return;
+      }
+
+      const volume = computeVolume(weight, reps);
+      const oneRm = computeOneRm(weight, reps);
+
+      const newEntry = {
+        id: Date.now(),
+        exercise,
+        date,
+        weight,
+        reps,
+        volume,
+        oneRm,
+        note: note || null
+      };
+
+      function finalizeSave() {
+        entries.push(newEntry);
+        saveState();
+
+        // Formular zurücksetzen
+        weightInput.value = "";
+        repsInput.value = "";
+        noteInput.value = "";
+        photoInput.value = "";
+
+        if (!exerciseFilter.value) {
+          exerciseFilter.value = exercise;
+        }
+
+        fullRender();
+      }
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          exerciseImages[exercise] = e.target.result;
+          finalizeSave();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        finalizeSave();
+      }
+    });
+
+    exerciseFilter.addEventListener("change", () => {
+      renderChart();
+    });
+
+    metricFilter.addEventListener("change", () => {
+      renderChart();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!confirm("Alle Einträge und alle Geräte-Fotos wirklich löschen?")) return;
+      entries = [];
+      exerciseImages = {};
+      saveState();
+      fullRender();
+    });
+
+    // Einzelne Einträge löschen (Event Delegation)
+    entriesContainer.addEventListener("click", (event) => {
+      const btn = event.target.closest(".delete-entry");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      if (!id) return;
+      if (!confirm("Diesen Eintrag löschen?")) return;
+
+      entries = entries.filter(e => e.id !== id);
+      saveState();
+      fullRender();
+    });
+
+    // Initiales Rendering
+    fullRender();
+  </script>
+</body>
+</html>
